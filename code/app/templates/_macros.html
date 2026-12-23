@@ -1,14 +1,8 @@
-{% macro mark(size=30) %}
-<svg class="mark" width="{{ size }}" height="{{ size }}" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-  <rect x="2" y="2" width="28" height="28" rx="8" fill="url(#nbg)"/>
-  <defs><linearGradient id="nbg" x1="2" y1="2" x2="30" y2="30">
-    <stop stop-color="#8F86FF"/><stop offset="1" stop-color="#564BDC"/></linearGradient></defs>
-  <path d="M10 12h12 M10 16.5h12 M10 21h7" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
-</svg>
-{% endmacro %}
-
-{% macro logo(size=30) %}
-<div class="logo">{{ mark(size) }}<span class="word">Note<b>Box</b></span></div>
+{% macro logo(size=38) %}
+<div class="logo">
+  <span class="tile">N</span>
+  <span class="word">Note<b>Box</b><span>Carnet chiffré</span></span>
+</div>
 {% endmacro %}
 
 {% macro icon(name) %}
