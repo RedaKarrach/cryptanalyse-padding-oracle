@@ -1,0 +1,48 @@
+{% extends "base_app.html" %}
+{% import "_macros.html" as ui %}
+{% set active = 'admin' %}
+{% block titlesuffix %} — Panneau admin{% endblock %}
+{% block crumb %}Panneau admin{% endblock %}
+{% block content %}
+<div class="admin-banner">
+  <div class="tagline">ADMIN PANEL</div>
+  <h1>Administration de NoteBox</h1>
+  <p>Session reconnue avec le rôle administrateur. Accès complet à la gestion des comptes et de l'espace.</p>
+</div>
+
+<div class="statgrid">
+  <div class="stat"><div class="k">Comptes</div><div class="v">2</div></div>
+  <div class="stat"><div class="k">Notes stockées</div><div class="v">47</div></div>
+  <div class="stat"><div class="k">Rôle de session</div><div class="v mono">admin</div></div>
+</div>
+
+<div class="sessrow">
+  <div class="panel">
+    <div class="ph">{{ ui.icon('shield') }} Comptes de l'espace</div>
+    <table>
+      <thead><tr><th>Utilisateur</th><th>Rôle</th><th>Statut</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">guest</td><td><span class="badge user">user</span></td><td>actif</td></tr>
+        <tr><td class="mono">admin</td><td><span class="badge admin">admin</span></td><td>actif</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="panel">
+    <div class="ph">{{ ui.icon('key') }} Session</div>
+    <div class="pb">
+      <div class="field">
+        <div class="k">Cookie déchiffré côté serveur</div>
+        <div class="decrypted">user={{ username }}&amp;role=<span class="role admin">{{ role }}</span></div>
+      </div>
+      <div class="kvline"><span class="k">Accès</span><span class="v"><span class="badge admin">admin</span></span></div>
+      <div class="kvline"><span class="k">Origine du rôle</span><span class="v">cookie</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="locked" style="border-style:solid;">
+  {{ ui.icon('key') }}
+  <span><span class="t">Cette page exige un cookie dont le rôle est <code>admin</code>.</span>
+  Dans la démonstration, ce cookie a été forgé sans connaître la clé.</span>
+</div>
+{% endblock %}

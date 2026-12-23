@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block body %}
+<div class="app">
+  <aside class="side">
+    {{ ui.logo() }}
+    <nav class="nav">
+      <span class="lbl">Espace</span>
+      <a href="{{ url_for('index') }}" class="{{ 'on' if active=='notes' }}">{{ ui.icon('note') }} Mes notes <span class="count">12</span></a>
+      <a href="#" class="">{{ ui.icon('share') }} Partagées <span class="count">3</span></a>
+      <a href="#" class="">{{ ui.icon('trash') }} Corbeille</a>
+      {% if role == 'admin' %}
+      <span class="lbl">Administration</span>
+      <a href="{{ url_for('index') }}" class="{{ 'on' if active=='admin' }}">{{ ui.icon('shield') }} Panneau admin</a>
+      {% endif %}
+      <span class="lbl">Compte</span>
+      <a href="#" class="">{{ ui.icon('settings') }} Paramètres</a>
+      <a href="{{ url_for('logout') }}" class="">{{ ui.icon('out') }} Se déconnecter</a>
+    </nav>
+    <div class="spacer"></div>
+    <div class="userchip">
+      <span class="av">{{ username[0]|upper if username else 'U' }}</span>
+      <span class="who">
+        <div class="nm">{{ username }}</div>
+        <div class="rl">role: {{ role }}</div>
+      </span>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="crumb">NoteBox <span style="opacity:.5">/</span> <b>{% block crumb %}{% endblock %}</b></span>
+      <span class="search">{{ ui.icon('search') }} Rechercher une note…</span>
+      <span class="mode {{ mode_class }}">{{ mode_label }}</span>
+    </header>
+    <div class="content">
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% endblock %}

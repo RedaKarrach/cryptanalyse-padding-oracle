@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block titlesuffix %} — Session invalide{% endblock %}
+{% block body %}
+<div class="status neutral">
+  <div class="rail"></div>
+  <div class="inner">
+    {{ ui.logo(30) }}
+    <span class="code">HTTP 400 · requête invalide</span>
+    <h1>Session invalide</h1>
+    <p>Le cookie n'a pas pu être validé.</p>
+    <p>La réponse est la même pour toute altération du cookie : le tag
+    d'authentification est vérifié avant tout déchiffrement. Rien ne distingue
+    les cas, donc il n'y a pas d'oracle à exploiter.</p>
+    <div class="foot"><a class="btn" href="{{ url_for('login') }}">{{ ui.icon('back') }} Retour à la connexion</a></div>
+  </div>
+</div>
+{% endblock %}

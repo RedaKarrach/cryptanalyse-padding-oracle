@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block titlesuffix %} — Connexion{% endblock %}
+{% block body %}
+<div class="auth">
+  <section class="auth-brand">
+    {{ ui.logo(32) }}
+    <h2 class="headline">Le carnet de notes de <b>l'équipe</b>.</h2>
+    <p class="lede">Vos notes, synchronisées et accessibles partout. Votre session
+    est conservée dans un cookie chiffré, posé côté client.</p>
+    <div class="feat">
+      <div class="f">{{ ui.icon('note') }} Prise de notes rapide et organisée</div>
+      <div class="f">{{ ui.icon('share') }} Partage par espace et par rôle</div>
+      <div class="f">{{ ui.icon('lock') }} Session chiffrée côté client</div>
+    </div>
+    <div class="brandfoot">NoteBox · environnement de démonstration</div>
+  </section>
+
+  <section class="auth-form">
+    <div class="box">
+      <h1>Connexion</h1>
+      <p class="sub">Entrez un nom d'utilisateur pour ouvrir une session.</p>
+      <form method="post" action="{{ url_for('login') }}">
+        <label for="username">Nom d'utilisateur</label>
+        <input type="text" id="username" name="username" value="guest" placeholder="votre identifiant" autocomplete="off">
+        <button class="btn-primary" type="submit">Se connecter</button>
+      </form>
+      <div class="hint">{{ ui.icon('key') }} Cookie chiffré en {{ mode_label }}</div>
+    </div>
+  </section>
+</div>
+{% endblock %}

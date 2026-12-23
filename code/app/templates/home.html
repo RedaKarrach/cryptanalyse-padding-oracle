@@ -1,0 +1,51 @@
+{% extends "base_app.html" %}
+{% import "_macros.html" as ui %}
+{% set active = 'notes' %}
+{% block titlesuffix %} — Mes notes{% endblock %}
+{% block crumb %}Mes notes{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Bonjour {{ username }}</h1>
+  <span class="meta">12 notes · 3 partagées</span>
+</div>
+
+<div class="notes">
+  <div class="note"><div class="bar"></div><div class="nt">Idées de projet</div><div class="nx">Repenser l'onboarding, préparer la démo de vendredi et relire les retours de l'équipe.</div><div class="nf"><span class="pill">perso</span><span class="when">il y a 2 h</span></div></div>
+  <div class="note"><div class="bar"></div><div class="nt">Réunion — 18 déc.</div><div class="nx">Points d'action : migration des comptes, calendrier Q1, budget outillage.</div><div class="nf"><span class="pill">équipe</span><span class="when">hier</span></div></div>
+  <div class="note"><div class="bar"></div><div class="nt">Liste de lecture</div><div class="nx">Trois articles sur la cryptographie appliquée et un chapitre sur les modes de chiffrement.</div><div class="nf"><span class="pill">veille</span><span class="when">2 j</span></div></div>
+  <div class="note"><div class="bar"></div><div class="nt">Brouillon — rapport</div><div class="nx">Plan en six parties, introduction rédigée, figures à insérer avant relecture.</div><div class="nf"><span class="pill">brouillon</span><span class="when">3 j</span></div></div>
+  <div class="note"><div class="bar"></div><div class="nt">Courses & divers</div><div class="nx">Renouveler l'abonnement, réserver la salle, répondre au mail du service informatique.</div><div class="nf"><span class="pill">perso</span><span class="when">5 j</span></div></div>
+  <div class="note"><div class="bar"></div><div class="nt">Notes de cours</div><div class="nx">Protocoles de sécurité : chiffrement par blocs, remplissage, intégrité des messages.</div><div class="nf"><span class="pill">cours</span><span class="when">1 sem.</span></div></div>
+</div>
+
+<div class="sessrow">
+  <div class="panel">
+    <div class="ph">{{ ui.icon('key') }} Session</div>
+    <div class="pb">
+      <div class="field">
+        <div class="k">Contenu du cookie, déchiffré côté serveur</div>
+        <div class="decrypted">user={{ username }}&amp;role=<span class="role">{{ role }}</span></div>
+      </div>
+      <div class="field">
+        <div class="k">Cookie de session &nbsp;·&nbsp; base64( IV ‖ chiffré )</div>
+        <div class="cookie">{{ cookie }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ph">{{ ui.icon('shield') }} Détails</div>
+    <div class="pb">
+      <div class="kvline"><span class="k">Rôle</span><span class="v"><span class="badge user">{{ role }}</span></span></div>
+      <div class="kvline"><span class="k">Chiffrement</span><span class="v">{{ mode_label }}</span></div>
+      <div class="kvline"><span class="k">Stockage</span><span class="v">cookie client</span></div>
+      <div class="kvline"><span class="k">Clé</span><span class="v">jamais envoyée</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="locked">
+  {{ ui.icon('lock') }}
+  <span><span class="t">Espace administrateur verrouillé</span>
+  Réservé aux comptes dont le rôle est <code>admin</code>. Votre rôle actuel est <code>{{ role }}</code>.</span>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block titlesuffix %} — Session rejetée{% endblock %}
+{% block body %}
+<div class="status danger">
+  <div class="rail"></div>
+  <div class="inner">
+    {{ ui.logo(30) }}
+    <span class="code">HTTP 403 · bad padding</span>
+    <h1>Session rejetée : remplissage invalide</h1>
+    <p>Le cookie n'a pas pu être déchiffré : le remplissage PKCS#7 est incorrect.</p>
+    <p>Le serveur distingue ce cas d'un cookie correctement rempli, qui renvoie
+    <code>HTTP 200</code>. Cette différence de réponse est précisément ce que
+    l'attaque par oracle de padding observe.</p>
+    <div class="foot"><a class="btn" href="{{ url_for('login') }}">{{ ui.icon('back') }} Retour à la connexion</a></div>
+  </div>
+</div>
+{% endblock %}
