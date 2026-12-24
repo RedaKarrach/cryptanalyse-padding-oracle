@@ -1,147 +1,141 @@
-# Padding oracle sur AES-CBC
+# Padding oracle on AES-CBC
 
-Lab du module *Protocoles de sécurité et cryptanalyse* (EMSI).
+A small application encrypts its session cookie with AES-128-CBC. Because of the
+way the server responds to an invalid padding, an attacker can decrypt the cookie
+and then forge one that grants the `admin` role, without ever knowing the key.
+The same attack is then replayed against the same application switched to
+AES-256-GCM, where it no longer works.
 
-On monte une petite application qui chiffre son cookie de session en AES-128-CBC.
-À cause de la façon dont le serveur répond à un remplissage (padding) invalide,
-un attaquant peut déchiffrer le cookie puis en forger un qui lui donne le rôle
-`admin`, sans jamais connaître la clé. On rejoue ensuite la même attaque contre
-la même application passée en AES-256-GCM, et elle ne marche plus.
+Everything runs locally. Nothing is sent over the network.
 
-Tout tourne en local. Rien n'est envoyé sur le réseau.
+## Goal
 
-## Objectif
+- Understand what a padding oracle is and why it breaks AES-CBC.
+- Exploit it to decrypt a cookie and escalate to administrator.
+- See concretely why an authenticated mode (AEAD, here AES-GCM) closes the flaw.
 
-- Comprendre ce qu'est un oracle de padding et pourquoi il casse AES-CBC.
-- L'exploiter pour déchiffrer un cookie et escalader en administrateur.
-- Voir concrètement pourquoi un mode authentifié (AEAD, ici AES-GCM) ferme la faille.
+## Requirements
 
-## Prérequis
+- Python 3.11 or newer.
+- The dependencies in `requirements.txt` (Flask, cryptography, requests).
 
-- Python 3.11 ou plus.
-- Les dépendances du fichier `requirements.txt` (Flask, cryptography, requests).
-
-Installation :
+Install:
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-`make install` fait la même chose.
+`make install` does the same.
 
-## Lancer le serveur vulnérable
+## Run the vulnerable server
 
 ```bash
 make vuln
 ```
 
-Il écoute sur `http://127.0.0.1:5000`. Deux routes :
+It listens on `http://127.0.0.1:5000`. Two routes:
 
-- `POST /login` avec un nom d'utilisateur quelconque pose un cookie `session`
-  valant `base64( IV + AES-CBC("user=<nom>&role=user") )`.
-- `GET /` lit le cookie, le déchiffre, vérifie le padding, et répond
-  différemment selon le résultat :
-  - padding invalide → `403 {"error":"bad padding"}`
-  - padding valide → `200` avec le texte déchiffré (et le panneau admin si le
-    rôle est `admin`).
+- `POST /login` with any username sets a `session` cookie equal to
+  `base64( IV + AES-CBC("user=<name>&role=user") )`.
+- `GET /` reads the cookie, decrypts it, checks the padding, and responds
+  differently depending on the result:
+  - invalid padding → `403 {"error":"bad padding"}`
+  - valid padding → `200` with the decrypted text (and the admin panel if the
+    role is `admin`).
 
-Cette différence de réponse est l'oracle.
+That difference in response is the oracle.
 
-## Lancer l'attaque
+## Run the attack
 
-Dans un autre terminal, serveur vulnérable démarré :
+In another terminal, with the vulnerable server running:
 
 ```bash
 make attack
 ```
 
-Le script se connecte d'abord (`/login`) pour récupérer un cookie `role=user`,
-puis :
+The script first logs in (`/login`) to get a `role=user` cookie, then:
 
-1. **déchiffre** le cookie octet par octet, en ne lisant que la réponse de
-   l'oracle ;
-2. **forge** un cookie qui déchiffre en `user=admin&role=admin` ;
-3. **vérifie** que `GET /` renvoie le panneau admin.
+1. **decrypts** the cookie byte by byte, reading only the oracle's response;
+2. **forges** a cookie that decrypts to `user=admin&role=admin`;
+3. **verifies** that `GET /` returns the admin panel.
 
-On peut aussi viser un cookie précis :
+You can also target a specific cookie:
 
 ```bash
 python attack/padding_oracle.py --url http://127.0.0.1:5000 --cookie <base64>
 ```
 
-## Lancer la version corrigée
+## Run the fixed version
 
 ```bash
-make fixed      # serveur AES-GCM sur http://127.0.0.1:5001
+make fixed      # AES-GCM server on http://127.0.0.1:5001
 python attack/padding_oracle.py --url http://127.0.0.1:5001 --login guest
 ```
 
-L'attaque s'arrête tout de suite : aucun octet n'est récupéré.
+The attack stops immediately: no byte is recovered.
 
-## Tout enchaîner
+## Run everything at once
 
 ```bash
 make demo
 ```
 
-`demo.py` démarre le serveur vulnérable, lance l'attaque complète, puis démarre
-le serveur corrigé et rejoue l'attaque contre lui. Un seul tableau de bilan à la
-fin. C'est la commande à utiliser pour une démonstration.
+`demo.py` starts the vulnerable server, runs the full attack, then starts the
+fixed server and replays the attack against it. A single summary table at the
+end. This is the command to use for a demonstration.
 
-Vérifier juste la logique de l'attaque, sans serveur :
+To check only the attack logic, without a server:
 
 ```bash
 make selftest
 ```
 
-## Ce qu'on observe
+## What you observe
 
-Contre le serveur CBC, l'attaque déchiffre le cookie puis obtient le panneau
-admin. Elle demande quelques milliers de requêtes à l'oracle (de l'ordre de 128
-essais par octet, et non 2^128), pas une recherche de clé par force brute. Le
-compteur de requêtes affiché le montre.
+Against the CBC server, the attack decrypts the cookie and then reaches the admin
+panel. It takes a few thousand requests to the oracle (on the order of 128 tries
+per byte, not 2^128), not a brute-force key search. The request counter shown
+makes this visible.
 
-Contre le serveur GCM, la réponse est la même (`400`) quelle que soit la
-modification du cookie. L'attaque ne distingue plus un padding correct d'un
-padding incorrect, donc elle n'avance pas.
+Against the GCM server, the response is the same (`400`) whatever the change to
+the cookie. The attack can no longer tell a correct padding from an incorrect
+one, so it makes no progress.
 
-La raison : AES-GCM est un mode **authentifié (AEAD)**. Il vérifie un tag
-d'intégrité **avant** tout déchiffrement exploitable. Si un seul bit du chiffré
-change, le tag ne correspond plus et le message entier est rejeté, de la même
-manière à chaque fois. Il n'y a d'ailleurs plus d'étape de remplissage à sonder.
-C'est l'une des raisons pour lesquelles TLS 1.3 a retiré les suites CBC et ne
-garde que des modes authentifiés.
+The reason: AES-GCM is an **authenticated mode (AEAD)**. It verifies an integrity
+tag **before** any usable decryption. If a single bit of the ciphertext changes,
+the tag no longer matches and the whole message is rejected, the same way every
+time. There is also no longer a padding step to probe. This is one of the reasons
+TLS 1.3 dropped the CBC suites and keeps only authenticated modes.
 
-## Limites
+## Limits
 
-- Le lab est volontairement minimal : clé fixe par processus, un seul utilisateur
-  à la fois, pas de base de données. Il sert à montrer le mécanisme, pas à être
-  une vraie application.
-- Les serveurs ne doivent jamais être exposés en dehors de `127.0.0.1`. Le
-  serveur vulnérable fuit de l'information par construction.
-- L'attaque suppose que l'oracle reste joignable et stable. Une application
-  réelle qui limite le débit des requêtes ou qui renvoie la même erreur partout
-  rendrait l'exploitation beaucoup plus lente, voire impossible.
+- The lab is deliberately minimal: fixed key per process, one user at a time, no
+  database. It exists to show the mechanism, not to be a real application.
+- The servers must never be exposed outside `127.0.0.1`. The vulnerable server
+  leaks information by construction.
+- The attack assumes the oracle stays reachable and stable. A real application
+  that rate-limits requests or returns the same error everywhere would make
+  exploitation much slower, or impossible.
 
-## Arborescence
+## Layout
 
-Ce dossier `code/` contient le lab exécutable :
+This `code/` folder holds the runnable lab:
 
 ```
 code/
   app/
-    server_vuln.py    serveur AES-128-CBC, laisse fuir le résultat du padding
-    server_fixed.py   même application en AES-256-GCM, sans oracle
-    crypto_utils.py   pad/unpad PKCS#7, AES-CBC et AES-GCM
-    templates/        pages HTML (login, espace membre, panneau admin, erreurs)
-    static/           feuille de style
+    server_vuln.py    AES-128-CBC server, leaks the padding result
+    server_fixed.py   same application in AES-256-GCM, no oracle
+    crypto_utils.py   PKCS#7 pad/unpad, AES-CBC and AES-GCM
+    templates/        HTML pages (login, member area, admin panel, errors)
+    static/           stylesheet and fonts
   attack/
-    padding_oracle.py l'attaque : déchiffrement + forge
-  demo.py             scénario complet de bout en bout
-  evidence/           dossier pour vos propres captures
+    padding_oracle.py the attack: decryption + forge
+  demo.py             full end-to-end scenario
+  evidence/           folder for your own screenshots
   requirements.txt
   Makefile
 ```
 
-Le rapport, la présentation et les captures d'écran sont dans les dossiers
-voisins du projet : `../report/`, `../presentation/` et `../screenshots/`.
+The slide deck and the screenshots are in the sibling folders:
+`../presentation/` and `../screenshots/`.

@@ -1,33 +1,37 @@
-# Projet cryptanalyse — Oracle de padding sur AES-CBC
+# Padding Oracle attack on AES-CBC
 
-Travail du module *Protocoles de sécurité et cryptanalyse* (EMSI, 5CIRG).
+An end-to-end demonstration of a **padding oracle** attack against an application
+that encrypts its session cookie with **AES-128-CBC**: the cookie is decrypted
+and then a new one is forged that grants the `admin` role, without ever knowing
+the key. The same attack is then replayed against the same application switched
+to **AES-256-GCM**, where it no longer works.
 
-Le projet montre, de bout en bout, une attaque par **oracle de padding** contre
-une application qui chiffre son cookie de session en **AES-128-CBC** : on
-déchiffre le cookie puis on en forge un qui donne le rôle `admin`, sans jamais
-connaître la clé. On rejoue ensuite la même attaque contre la même application
-passée en **AES-256-GCM**, et elle ne marche plus.
+Everything runs locally; nothing is sent over the network.
 
-Tout tourne en local ; rien n'est envoyé sur le réseau.
+## The attack in one picture
 
-## Contenu du dossier
+A forged cookie — minted without the key — turns a normal member into an
+administrator. The server decrypts `user=admin&role=admin` and serves the admin
+panel:
+
+![Admin panel reached with a forged cookie](screenshots/03_admin.png)
+
+## What's in here
 
 ```
-cryptanalysis project/
-  code/            le lab exécutable (serveurs, attaque, démonstration)
-  report/          le rapport
-    Rapport-Padding-Oracle-AES-CBC.pdf
-    latex/         les sources LaTeX du rapport
-  presentation/    la présentation de soutenance
-    padding-oracle-deck.html      version animée (à ouvrir dans un navigateur)
-    padding-oracle-soutenance.pptx version PowerPoint
-  screenshots/     les captures d'écran du projet
-  README.md        ce fichier
+.
+  code/            the runnable lab (servers, attack, demonstration)
+  presentation/    the slide deck
+    padding-oracle-deck.html       animated version (open in a browser)
+    padding-oracle-soutenance.pptx PowerPoint version
+  screenshots/     screenshots of the app
+  GUIDE-TEST.md    step-by-step: how to run, test and demo the project
+  README.md        this file
 ```
 
-## Démarrage rapide
+## Quick start
 
-Le code et sa documentation détaillée sont dans [`code/`](code/). En résumé :
+The code and its detailed documentation live in [`code/`](code/). In short:
 
 ```bash
 cd code
@@ -35,32 +39,26 @@ python -m pip install -r requirements.txt
 make demo
 ```
 
-`make demo` démarre le serveur vulnérable, lance l'attaque complète (déchiffrement
-du cookie puis forge d'un cookie administrateur), puis démarre le serveur corrigé
-et rejoue la même attaque contre lui pour montrer qu'elle est bloquée.
+`make demo` starts the vulnerable server, runs the full attack (decrypting the
+cookie, then forging an admin cookie), then starts the fixed server and replays
+the same attack against it to show that it is blocked.
 
-Voir [`code/README.md`](code/README.md) pour toutes les commandes (`make vuln`,
-`make attack`, `make fixed`, `make selftest`).
+See [`code/README.md`](code/README.md) for every command (`make vuln`,
+`make attack`, `make fixed`, `make selftest`), and [`GUIDE-TEST.md`](GUIDE-TEST.md)
+for a guided walkthrough, including how to reproduce the admin panel above live in
+a browser.
 
-## La présentation
+## The slide deck
 
-- `presentation/padding-oracle-deck.html` — la version animée, qui se révèle au
-  clic. Ouvrir le fichier dans un navigateur, puis flèches ou clic pour avancer,
-  `F` pour le plein écran, `N` pour les notes de l'orateur. Le fichier est
-  autonome (polices et images intégrées) ; aucune connexion n'est nécessaire.
-- `presentation/padding-oracle-soutenance.pptx` — la version PowerPoint, pour
-  l'ouvrir dans PowerPoint ou LibreOffice Impress.
+- `presentation/padding-oracle-deck.html` — the animated version, revealed click
+  by click. Open the file in a browser, then arrows or click to advance, `F` for
+  fullscreen, `N` for speaker notes. The file is self-contained (fonts and images
+  embedded); no connection is needed.
+- `presentation/padding-oracle-soutenance.pptx` — the PowerPoint version, for
+  PowerPoint or LibreOffice Impress.
 
-## Le rapport
+## Security note
 
-- `report/Rapport-Padding-Oracle-AES-CBC.pdf` — le rapport compilé.
-- `report/latex/` — les sources. Pour recompiler :
-
-```bash
-cd report/latex
-xelatex main.tex
-xelatex main.tex
-```
-
-(Deux passes pour la table des matières et les références. `xelatex` est requis
-pour la police de la page de garde.)
+This is a **local lab**. The vulnerable server leaks information by design — never
+deploy it or expose it beyond `127.0.0.1`. The accounts, notes and cookies are
+fictional.

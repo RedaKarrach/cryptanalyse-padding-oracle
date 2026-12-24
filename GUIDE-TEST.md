@@ -1,60 +1,58 @@
-# Guide de test — Padding Oracle sur AES-CBC (NoteBox)
+# Test guide — Padding Oracle on AES-CBC (NoteBox)
 
-> Ce fichier est destiné à un assistant IA (ou à un lecteur) qui reçoit ce
-> dépôt et doit expliquer **comment tester et démontrer le projet en direct**.
-> Toutes les commandes ci-dessous sont à copier-coller. Lab **local uniquement**.
-
----
-
-## 1. Ce qu'est le projet
-
-NoteBox est une petite application web (Flask) qui range l'identité de
-l'utilisateur dans un **cookie chiffré côté client** :
-
-```
-session = base64( IV ‖ AES-CBC("user=<nom>&role=user") )
-```
-
-- Le **serveur vulnérable** (`AES-128-CBC`, port 5000) répond différemment selon
-  que le remplissage PKCS#7 est valide (HTTP 200) ou non (HTTP 403). Cette
-  différence est un **oracle de padding** : elle permet, **sans la clé**, de
-  déchiffrer le cookie puis d'en **forger un** avec `role=admin`.
-- Le **serveur corrigé** (`AES-256-GCM`, port 5001) authentifie le message
-  (AEAD) : toute altération donne la **même** réponse → plus d'oracle, l'attaque
-  échoue.
-
-Arborescence utile :
-
-```
-code/                    tout le code exécutable
-  app/server_vuln.py     serveur vulnérable  (AES-128-CBC)  :5000
-  app/server_fixed.py    serveur corrigé     (AES-256-GCM)  :5001
-  attack/padding_oracle.py   l'attaque (déchiffrement + forge)
-  demo.py                scénario complet automatique
-  Makefile               raccourcis
-presentation/            deck HTML + PPTX
-report/                  rapport LaTeX + PDF
-```
+> This file is meant for an AI assistant (or a reader) that receives this
+> repository and needs to explain **how to test and demo the project live**.
+> Every command below is copy-paste ready. Runs **locally only**.
 
 ---
 
-## 2. Prérequis
+## 1. What the project is
 
-- **Python 3.11 ou plus** (`python --version`).
-- Accès réseau local (les serveurs tournent sur 127.0.0.1).
+NoteBox is a small web app (Flask) that stores the user's identity in an
+**encrypted client-side cookie**:
+
+```
+session = base64( IV ‖ AES-CBC("user=<name>&role=user") )
+```
+
+- The **vulnerable server** (`AES-128-CBC`, port 5000) responds differently
+  depending on whether the PKCS#7 padding is valid (HTTP 200) or not (HTTP 403).
+  That difference is a **padding oracle**: it lets you, **without the key**,
+  decrypt the cookie and then **forge one** with `role=admin`.
+- The **fixed server** (`AES-256-GCM`, port 5001) authenticates the message
+  (AEAD): any tampering gives the **same** response → no oracle, the attack fails.
+
+Useful layout:
+
+```
+code/                    all runnable code
+  app/server_vuln.py     vulnerable server  (AES-128-CBC)  :5000
+  app/server_fixed.py    fixed server       (AES-256-GCM)  :5001
+  attack/padding_oracle.py   the attack (decryption + forge)
+  demo.py                full automatic scenario
+  Makefile               shortcuts
+presentation/            HTML deck + PPTX
+```
 
 ---
 
-## 3. Installation (une fois)
+## 2. Requirements
 
-Toutes les commandes se lancent **depuis le dossier `code/`**.
+- **Python 3.11 or newer** (`python --version`).
+- Local network access (servers run on 127.0.0.1).
+
+---
+
+## 3. Install (once)
+
+All commands run **from the `code/` folder**.
 
 ```bash
 cd code
 python -m venv .venv
 ```
 
-Activer l'environnement :
+Activate the environment:
 
 ```powershell
 # Windows (PowerShell)
@@ -66,87 +64,87 @@ Activer l'environnement :
 source .venv/bin/activate
 ```
 
-Installer les dépendances (Flask, cryptography, requests) :
+Install the dependencies (Flask, cryptography, requests):
 
 ```bash
 pip install -r requirements.txt
 ```
 
-> Si `make` est disponible : `make install` fait la même chose.
+> If `make` is available: `make install` does the same.
 
 ---
 
-## 4. Le plus simple : la démonstration automatique
+## 4. Easiest path: the automatic demo
 
-Un seul point d'entrée, aucun réglage. Il démarre le serveur vulnérable, lance
-l'attaque (déchiffrement + forge admin), puis démarre le serveur corrigé et
-rejoue la même attaque pour montrer qu'elle échoue.
+A single entry point, nothing to configure. It starts the vulnerable server, runs
+the attack (decryption + admin forge), then starts the fixed server and replays
+the same attack to show it fails.
 
 ```bash
 python demo.py
 ```
 
-Résultat attendu, en fin d'exécution :
+Expected result at the end:
 
 ```
 serveur CBC (vulnerable) : attaque REUSSIE (admin)
 serveur GCM (corrige)    : attaque MISE EN ECHEC
 ```
 
-> Le nombre total de requêtes à l'oracle (de l'ordre de quelques milliers)
-> s'affiche à l'écran et **varie d'une exécution à l'autre** : c'est normal.
+> The total number of oracle requests (a few thousand) is printed and **varies
+> between runs**: that is normal.
 
-Équivalent avec make : `make demo`.
+Make equivalent: `make demo`.
 
 ---
 
-## 5. Tester l'interface en direct (navigateur)
+## 5. Try the interface live (browser)
 
-Démarrer le serveur vulnérable :
+Start the vulnerable server:
 
 ```bash
 python app/server_vuln.py
 ```
 
-Puis ouvrir **http://127.0.0.1:5000** dans un navigateur :
+Then open **http://127.0.0.1:5000** in a browser:
 
-1. Page de connexion → entrer un nom (par ex. `guest`) → **Se connecter**.
-2. Espace membre : les notes, et un panneau **Session** qui montre le cookie et
-   son contenu déchiffré `user=guest&role=user`.
-3. L'espace **administrateur** est verrouillé (rôle `user`).
+1. Login page → enter a name (e.g. `guest`) → **Se connecter**.
+2. Member area: the notes, plus a **Session** panel showing the cookie and its
+   decrypted content `user=guest&role=user`.
+3. The **admin** area is locked (role `user`).
 
-Arrêter le serveur : `Ctrl + C` dans son terminal.
+Stop the server: `Ctrl + C` in its terminal.
 
 ---
 
-## 6. Lancer l'attaque manuellement (deux terminaux)
+## 6. Run the attack manually (two terminals)
 
-**Terminal 1** — le serveur vulnérable :
+**Terminal 1** — the vulnerable server:
 
 ```bash
 python app/server_vuln.py
 ```
 
-**Terminal 2** — l'attaque contre lui :
+**Terminal 2** — the attack against it:
 
 ```bash
 python attack/padding_oracle.py --url http://127.0.0.1:5000 --login guest
 ```
 
-Elle déchiffre le cookie octet par octet, forge un cookie `role=admin`, puis
-vérifie que la page protégée répond **HTTP 200** (panneau admin servi).
+It decrypts the cookie byte by byte, forges a `role=admin` cookie, then verifies
+that the protected page returns **HTTP 200** (admin panel served).
 
-Équivalent make (serveur déjà lancé à côté) : `make attack`.
+Make equivalent (server already running next to it): `make attack`.
 
 ---
 
-## 7. Voir le panneau admin **en direct** dans le navigateur
+## 7. See the admin panel **live** in the browser
 
-Le serveur ne crée que des cookies `role=user`. Pour afficher le panneau admin,
-il faut **forger** un cookie avec l'attaque, puis l'injecter dans le navigateur.
+The server only issues `role=user` cookies. To display the admin panel you must
+**forge** a cookie with the attack, then inject it into the browser.
 
-Avec le serveur vulnérable lancé (`python app/server_vuln.py`), créer un fichier
-`code/forge_admin.py` :
+With the vulnerable server running (`python app/server_vuln.py`), create a file
+`code/forge_admin.py`:
 
 ```python
 import sys, base64
@@ -158,89 +156,78 @@ blob = forge(o, pkcs7_pad(b"user=admin&role=admin"), verbose=False)
 print(base64.urlsafe_b64encode(blob).decode())
 ```
 
-Le lancer (depuis `code/`) pour obtenir la valeur du cookie :
+Run it (from `code/`) to get the cookie value:
 
 ```bash
 python forge_admin.py
 ```
 
-Puis, dans le navigateur sur http://127.0.0.1:5000, ouvrir la console
-(**F12 → Console**) et coller (en remplaçant `<VALEUR>` par la sortie ci-dessus) :
+Then, in the browser on http://127.0.0.1:5000, open the console
+(**F12 → Console**) and paste (replacing `<VALUE>` with the output above):
 
 ```js
-document.cookie = "session=<VALEUR>; path=/"; location.reload();
+document.cookie = "session=<VALUE>; path=/"; location.reload();
 ```
 
-La page devient le **panneau d'administration** : le serveur a déchiffré
-`user=admin&role=admin` à partir d'un cookie forgé sans la clé.
+The page becomes the **admin panel**: the server decrypted
+`user=admin&role=admin` from a cookie forged without the key.
 
 ---
 
-## 8. La contre-épreuve : le serveur corrigé (AES-GCM)
+## 8. The counter-check: the fixed server (AES-GCM)
 
-**Terminal 1** — le serveur corrigé :
+**Terminal 1** — the fixed server:
 
 ```bash
 python app/server_fixed.py
 ```
 
-**Terminal 2** — la même attaque, qui doit **échouer** :
+**Terminal 2** — the same attack, which must **fail**:
 
 ```bash
 python attack/padding_oracle.py --url http://127.0.0.1:5001 --login guest
 ```
 
-Sortie attendue : l'attaque s'arrête dès le premier octet (« oracle muet »),
-aucun octet récupéré. C'est le comportement attendu face à un mode authentifié.
+Expected output: the attack stops at the very first byte ("silent oracle"), no
+byte recovered. That is the expected behaviour against an authenticated mode.
 
-Équivalent make : `make fixed` (lance le serveur corrigé sur :5001).
+Make equivalent: `make fixed` (starts the fixed server on :5001).
 
 ---
 
-## 9. Vérifier la logique sans serveur (self-test)
+## 9. Check the logic without a server (self-test)
 
 ```bash
 python attack/padding_oracle.py --self-test
 ```
 
-Équivalent make : `make selftest`.
+Make equivalent: `make selftest`.
 
 ---
 
-## 10. Raccourcis `make` (si disponible)
+## 10. `make` shortcuts (if available)
 
 ```
-make install   installe les dépendances
-make vuln      lance le serveur vulnérable   (:5000)
-make fixed     lance le serveur corrigé      (:5001)
-make attack    attaque le serveur vulnérable déjà lancé
-make demo      scénario complet de bout en bout  (recommandé)
-make selftest  vérifie la logique sans serveur
+make install   install the dependencies
+make vuln      start the vulnerable server   (:5000)
+make fixed      start the fixed server        (:5001)
+make attack    attack the already-running vulnerable server
+make demo      full end-to-end scenario  (recommended)
+make selftest  check the logic without a server
 ```
 
 ---
 
-## 11. Reconstruire la présentation et le rapport (optionnel)
+## 11. The slide deck (optional)
 
-- **Présentation (deck)** : ouvrir directement `presentation/padding-oracle-deck.html`
-  dans un navigateur. `F` = plein écran, `N` = notes de l'orateur,
-  flèches / clic = avancer, clic droit = reculer. (Version PowerPoint :
-  `presentation/padding-oracle-soutenance.pptx`.)
-- **Rapport** : le PDF prêt est `report/Rapport-Padding-Oracle-AES-CBC.pdf`.
-  Pour le recompiler il faut une distribution LaTeX avec **xelatex** :
-
-  ```bash
-  cd report/latex
-  xelatex -interaction=nonstopmode main.tex
-  xelatex -interaction=nonstopmode main.tex
-  ```
-
-  (ou `./build.ps1` sous Windows).
+Open `presentation/padding-oracle-deck.html` directly in a browser. `F` =
+fullscreen, `N` = speaker notes, arrows / click = advance, right-click = back.
+(PowerPoint version: `presentation/padding-oracle-soutenance.pptx`.)
 
 ---
 
-## 12. Rappel de sécurité
+## 12. Security reminder
 
-Ce dépôt est un **lab académique local**. Le serveur vulnérable expose
-volontairement un oracle de padding : ne jamais le déployer ni l'exposer sur un
-réseau. Les comptes, notes et cookies sont fictifs.
+This repository is a **local lab**. The vulnerable server deliberately exposes a
+padding oracle: never deploy it or expose it on a network. The accounts, notes
+and cookies are fictional.

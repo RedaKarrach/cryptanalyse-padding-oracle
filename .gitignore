@@ -4,13 +4,5 @@ __pycache__/
 .venv/
 venv/
 
-# LaTeX (produits de compilation ; on garde main.pdf)
-report/latex/*.aux
-report/latex/*.log
-report/latex/*.out
-report/latex/*.toc
-report/latex/*.lof
-report/latex/*.lot
-report/latex/*.synctex.gz
-report/latex/*.fls
-report/latex/*.fdb_latexmk
+# report: kept locally, not part of the public project
+/report/
